@@ -10,16 +10,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: base,
-    title: "Jyotir — Clarity, written in the stars",
+    title: "Jyotir — Private video astrology consultation",
     description:
-      "Talk to a verified astrology guide in minutes. Private chat, daily horoscopes, birth charts, and thoughtful guidance when you need it.",
+      "Book a private, timed video consultation with Acharya Aarav Sharma. Secure payment, email and WhatsApp reminders, and recorded sessions with consent.",
     icons: {
       icon: "/favicon.png",
       shortcut: "/favicon.png",
     },
     openGraph: {
-      title: "Jyotir — Clarity, written in the stars",
-      description: "Talk to a verified guide in minutes.",
+      title: "Jyotir — Private video astrology consultation",
+      description: "Book a one-to-one video consultation with Acharya Aarav Sharma.",
       url: base,
       siteName: "Jyotir",
       images: [{ url: "/og.png", width: 1730, height: 909, alt: "Jyotir — Clarity, written in the stars" }],
@@ -27,8 +27,8 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title: "Jyotir — Clarity, written in the stars",
-      description: "Talk to a verified guide in minutes.",
+      title: "Jyotir — Private video astrology consultation",
+      description: "Book a one-to-one video consultation with Acharya Aarav Sharma.",
       images: ["/og.png"],
     },
   };

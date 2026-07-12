@@ -1,356 +1,390 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
-type Advisor = {
-  id: number;
+type SessionPackage = {
+  id: string;
   name: string;
-  specialty: string;
-  experience: number;
-  languages: string;
-  rating: string;
-  orders: string;
+  minutes: number;
   price: number;
-  image: string;
-  status: "Available" | "Busy";
-  badge?: string;
+  description: string;
+  featured?: boolean;
 };
 
-const advisors: Advisor[] = [
+type BookingForm = {
+  name: string;
+  email: string;
+  phone: string;
+  birthDate: string;
+  birthTime: string;
+  birthPlace: string;
+  question: string;
+  date: string;
+  time: string;
+};
+
+const packages: SessionPackage[] = [
   {
-    id: 1,
-    name: "Aarav Sharma",
-    specialty: "Vedic · Numerology",
-    experience: 14,
-    languages: "Hindi, English",
-    rating: "4.96",
-    orders: "12k+",
-    price: 24,
-    image:
-      "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=360&q=85",
-    status: "Available",
-    badge: "Top guide",
+    id: "clarity",
+    name: "Clarity call",
+    minutes: 15,
+    price: 799,
+    description: "One focused question and clear, practical guidance.",
   },
   {
-    id: 2,
-    name: "Meera Joshi",
-    specialty: "Tarot · Relationships",
-    experience: 9,
-    languages: "English, Marathi",
-    rating: "4.92",
-    orders: "8k+",
-    price: 18,
-    image:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=360&q=85",
-    status: "Available",
-    badge: "First chat free",
+    id: "deep-dive",
+    name: "Deep dive",
+    minutes: 30,
+    price: 1399,
+    description: "Explore a situation, its timing, and your next steps.",
+    featured: true,
   },
   {
-    id: 3,
-    name: "Devika Rao",
-    specialty: "Kundli · Career",
-    experience: 11,
-    languages: "Hindi, Telugu",
-    rating: "4.89",
-    orders: "10k+",
-    price: 22,
-    image:
-      "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=360&q=85",
-    status: "Available",
-  },
-  {
-    id: 4,
-    name: "Kabir Anand",
-    specialty: "Vastu · Lal Kitab",
-    experience: 17,
-    languages: "Hindi, Punjabi",
-    rating: "4.94",
-    orders: "15k+",
-    price: 30,
-    image:
-      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=360&q=85",
-    status: "Busy",
-    badge: "Most trusted",
-  },
-  {
-    id: 5,
-    name: "Naina Kapoor",
-    specialty: "Tarot · Life Coach",
-    experience: 7,
-    languages: "Hindi, English",
-    rating: "4.98",
-    orders: "6k+",
-    price: 20,
-    image:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=360&q=85",
-    status: "Available",
-    badge: "Rising star",
-  },
-  {
-    id: 6,
-    name: "Ishaan Bhat",
-    specialty: "KP · Palmistry",
-    experience: 12,
-    languages: "English, Kannada",
-    rating: "4.91",
-    orders: "9k+",
-    price: 26,
-    image:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=360&q=85",
-    status: "Available",
+    id: "full-reading",
+    name: "Full reading",
+    minutes: 60,
+    price: 2499,
+    description: "A complete chart-led consultation across life areas.",
   },
 ];
 
-const signs = [
-  ["Aries", "♈", "Mar 21 – Apr 19", "Your courage opens a door today. Ask clearly for what you need, then let the answer find you.", "8", "Coral"],
-  ["Taurus", "♉", "Apr 20 – May 20", "Slow progress is still progress. A practical choice around money brings surprising peace.", "6", "Sage"],
-  ["Gemini", "♊", "May 21 – Jun 20", "A conversation shifts your perspective. Listen for the meaning behind the words.", "3", "Gold"],
-  ["Cancer", "♋", "Jun 21 – Jul 22", "Protect your quiet without closing your heart. Home is where your clarity begins today.", "4", "Pearl"],
-  ["Leo", "♌", "Jul 23 – Aug 22", "Your warmth draws the right people closer. Lead generously, not loudly.", "1", "Amber"],
-  ["Virgo", "♍", "Aug 23 – Sep 22", "One small correction changes the whole picture. Trust your eye for detail.", "5", "Olive"],
-  ["Libra", "♎", "Sep 23 – Oct 22", "Balance arrives when you stop negotiating with your own needs. Choose the honest path.", "2", "Rose"],
-  ["Scorpio", "♏", "Oct 23 – Nov 21", "Something hidden becomes useful information. Respond with patience, not suspicion.", "9", "Plum"],
-  ["Sagittarius", "♐", "Nov 22 – Dec 21", "A fresh idea wants movement. Take the first step before the map is complete.", "7", "Saffron"],
-  ["Capricorn", "♑", "Dec 22 – Jan 19", "A long-term effort begins to show. Let consistency—not urgency—set the pace.", "10", "Indigo"],
-  ["Aquarius", "♒", "Jan 20 – Feb 18", "Your unusual approach is the advantage. Share it with someone who sees possibilities.", "11", "Sky"],
-  ["Pisces", "♓", "Feb 19 – Mar 20", "Intuition speaks softly today. Make room for the answer before making the decision.", "12", "Lavender"],
-];
+const initialForm: BookingForm = {
+  name: "",
+  email: "",
+  phone: "",
+  birthDate: "",
+  birthTime: "",
+  birthPlace: "",
+  question: "",
+  date: "",
+  time: "",
+};
 
-const services = [
-  { icon: "☼", title: "Daily horoscope", copy: "A personal forecast for your sign", action: "Read today" },
-  { icon: "⌘", title: "Birth chart", copy: "Generate your Vedic kundli in seconds", action: "Create free" },
-  { icon: "♡", title: "Compatibility", copy: "See how two birth charts connect", action: "Check a match" },
-  { icon: "✦", title: "Today’s panchang", copy: "Tithi, nakshatra and auspicious timing", action: "View timings" },
-];
+const timeSlots = ["10:00 AM", "11:30 AM", "2:00 PM", "4:30 PM", "7:00 PM"];
+
+function formatMoney(value: number) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
 
 export default function Home() {
-  const [category, setCategory] = useState("All guides");
-  const [query, setQuery] = useState("");
-  const [selectedSign, setSelectedSign] = useState(0);
-  const [selectedAdvisor, setSelectedAdvisor] = useState<Advisor | null>(null);
-  const [favorites, setFavorites] = useState<number[]>([]);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState("deep-dive");
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [step, setStep] = useState(1);
+  const [form, setForm] = useState<BookingForm>(initialForm);
+  const [paying, setPaying] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [bookingId, setBookingId] = useState("");
+  const [studioOpen, setStudioOpen] = useState(false);
+  const [roomOpen, setRoomOpen] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [downloadUrl, setDownloadUrl] = useState("");
+  const [callEnded, setCallEnded] = useState(false);
   const [toast, setToast] = useState("");
+  const [minDate, setMinDate] = useState("");
 
-  const visibleAdvisors = useMemo(() => {
-    return advisors.filter((advisor) => {
-      const matchesCategory =
-        category === "All guides" ||
-        advisor.specialty.toLowerCase().includes(category.toLowerCase());
-      const haystack = `${advisor.name} ${advisor.specialty} ${advisor.languages}`.toLowerCase();
-      return matchesCategory && haystack.includes(query.toLowerCase());
-    });
-  }, [category, query]);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const selectedPackage = useMemo(
+    () => packages.find((item) => item.id === selectedId) ?? packages[1],
+    [selectedId],
+  );
+
+  useEffect(() => {
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+    setMinDate(local.toISOString().slice(0, 10));
+    const tomorrow = new Date(local);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    setForm((current) =>
+      current.date ? current : { ...current, date: tomorrow.toISOString().slice(0, 10) },
+    );
+
+    return () => {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+    };
+  }, [downloadUrl]);
 
   function notify(message: string) {
     setToast(message);
-    window.setTimeout(() => setToast(""), 2600);
+    window.setTimeout(() => setToast(""), 2800);
   }
 
-  function scrollToGuides() {
-    document.getElementById("guides")?.scrollIntoView({ behavior: "smooth" });
+  function updateField<K extends keyof BookingForm>(key: K, value: BookingForm[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
   }
 
-  function toggleFavorite(id: number) {
-    setFavorites((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    );
+  function choosePackage(id: string) {
+    setSelectedId(id);
+    setStep(1);
+    setBookingOpen(true);
   }
+
+  function submitDetails(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setStep(2);
+  }
+
+  function submitSchedule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setStep(3);
+  }
+
+  function completeDemoPayment() {
+    setPaying(true);
+    window.setTimeout(() => {
+      const id = `JY-${String(Date.now()).slice(-6)}`;
+      setBookingId(id);
+      setPaying(false);
+      setConfirmed(true);
+      setStep(4);
+      notify("Booking confirmed. Demo notifications prepared for client and astrologer.");
+    }, 1100);
+  }
+
+  async function enableCamera() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      streamRef.current = stream;
+      if (videoRef.current) videoRef.current.srcObject = stream;
+      setCameraReady(true);
+      setCallEnded(false);
+    } catch {
+      notify("Camera access was not granted. You can try again from browser settings.");
+    }
+  }
+
+  function startRecording() {
+    if (!streamRef.current || !consent) return;
+
+    chunksRef.current = [];
+    const recorder = new MediaRecorder(streamRef.current);
+    recorderRef.current = recorder;
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) chunksRef.current.push(event.data);
+    };
+    recorder.onstop = () => {
+      const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "video/webm" });
+      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+      setDownloadUrl(URL.createObjectURL(blob));
+    };
+    recorder.start(1000);
+    setRecording(true);
+    setRemainingSeconds(selectedPackage.minutes * 60);
+    timerRef.current = setInterval(() => {
+      setRemainingSeconds((current) => Math.max(0, current - 1));
+    }, 1000);
+  }
+
+  function endCall() {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setRecording(false);
+    setCameraReady(false);
+    setCallEnded(true);
+    notify("Call closed and recording finalized.");
+  }
+
+  function resetDemo() {
+    endCall();
+    setForm(initialForm);
+    setConfirmed(false);
+    setBookingId("");
+    setStep(1);
+    setBookingOpen(false);
+    setRoomOpen(false);
+    setStudioOpen(false);
+    setConsent(false);
+    setDownloadUrl("");
+    setCallEnded(false);
+  }
+
+  const minutes = Math.floor(remainingSeconds / 60).toString().padStart(2, "0");
+  const seconds = (remainingSeconds % 60).toString().padStart(2, "0");
 
   return (
     <main>
-      <div className="offer-bar">
-        <span>✦</span> Your first 5 minutes are on us
-        <button onClick={scrollToGuides}>Find a guide →</button>
+      <div className="notice-bar">
+        <span>✦</span> Private one-to-one video consultations with Acharya Aarav
+        <button onClick={() => document.getElementById("packages")?.scrollIntoView({ behavior: "smooth" })}>Book now →</button>
       </div>
 
       <header className="site-header">
         <a className="brand" href="#top" aria-label="Jyotir home">
-          <span className="brand-mark">✦</span>
-          <span>JYOTIR</span>
+          <span className="brand-mark">✦</span><span>JYOTIR</span>
         </a>
-        <nav className={mobileOpen ? "nav-links nav-open" : "nav-links"} aria-label="Main navigation">
-          <a href="#guides" onClick={() => setMobileOpen(false)}>Consult a guide</a>
-          <a href="#horoscope" onClick={() => setMobileOpen(false)}>Horoscope</a>
-          <a href="#services" onClick={() => setMobileOpen(false)}>Free tools</a>
-          <a href="#how-it-works" onClick={() => setMobileOpen(false)}>How it works</a>
+        <nav aria-label="Main navigation">
+          <a href="#about">About</a><a href="#packages">Sessions</a><a href="#journey">How it works</a><a href="#reviews">Reviews</a>
         </nav>
         <div className="header-actions">
-          <label className="language-select">
-            <span className="sr-only">Language</span>
-            <select aria-label="Select language" defaultValue="EN">
-              <option>EN</option>
-              <option>हिं</option>
-              <option>தமிழ்</option>
-            </select>
-          </label>
-          <button className="sign-in" onClick={() => notify("Sign-in will be available in the full app.")}>Sign in</button>
-          <button className="mobile-menu" aria-label="Toggle menu" onClick={() => setMobileOpen(!mobileOpen)}>{mobileOpen ? "×" : "☰"}</button>
+          <button className="studio-link" onClick={() => setStudioOpen(true)}>Astrologer console</button>
+          <button className="header-book" onClick={() => setBookingOpen(true)}>Book a video call</button>
         </div>
       </header>
 
       <section className="hero" id="top">
         <div className="hero-copy">
-          <p className="eyebrow"><span /> PERSONAL GUIDANCE, ON DEMAND</p>
-          <h1>Clarity, written<br />in the <em>stars.</em></h1>
-          <p className="hero-lede">
-            Connect with a verified astrologer for thoughtful, private guidance—on love, career, family, or the question that keeps circling back.
-          </p>
+          <p className="eyebrow"><span /> PRIVATE VIDEO ASTROLOGY</p>
+          <h1>One astrologer.<br />One honest<br /><em>conversation.</em></h1>
+          <p className="hero-text">Book a focused video consultation with Acharya Aarav Sharma. Share what is on your mind, understand the timing around it, and leave with grounded advice.</p>
           <div className="hero-actions">
-            <button className="primary-button" onClick={scrollToGuides}>Start a free chat <span>↗</span></button>
-            <button className="text-button" onClick={() => document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth" })}>See how it works <span>↓</span></button>
+            <button className="primary-button" onClick={() => setBookingOpen(true)}>Book your call <span>↗</span></button>
+            <a href="#about">Meet your astrologer <span>↓</span></a>
           </div>
-          <div className="trust-row">
-            <div className="avatar-stack" aria-hidden="true">
-              {advisors.slice(0, 4).map((advisor) => <img key={advisor.id} src={advisor.image} alt="" />)}
-            </div>
-            <div><strong>4.9</strong> <span className="stars">★★★★★</span><small>from 18,400+ conversations</small></div>
-          </div>
+          <div className="hero-assurance"><div><strong>4.96 ★</strong><span>1,840 consultations</span></div><div><strong>14 years</strong><span>Vedic practice</span></div><div><strong>100%</strong><span>private & recorded</span></div></div>
         </div>
 
-        <div className="hero-visual" aria-label="Preview of an astrology consultation">
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <div className="constellation" aria-hidden="true">·　✦　　·<br />　·　　✧　·<br />✦　　·</div>
-          <div className="consult-card">
-            <div className="consult-top">
-              <div className="live-label"><span /> LIVE CONSULTATION</div>
-              <span>•••</span>
-            </div>
-            <div className="consult-guide">
-              <div className="photo-wrap"><img src={advisors[1].image} alt="Meera Joshi" /><i /></div>
-              <div><strong>Meera Joshi</strong><span>Tarot & relationship guide</span><small>★ 4.92 · 8k+ readings</small></div>
-            </div>
-            <div className="message-bubble">“The pattern feels uncertain—but it isn’t closed. Shall we look at the timing together?”</div>
-            <div className="quick-topics"><span>Love</span><span>Timing</span><span>Career</span></div>
-            <button onClick={() => setSelectedAdvisor(advisors[1])}><span>◌</span> Chat with Meera <b>Free for 5 min</b></button>
+        <div className="hero-profile">
+          <div className="celestial-ring ring-one" /><div className="celestial-ring ring-two" />
+          <div className="profile-card">
+            <div className="profile-photo"><img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=900&q=90" alt="Acharya Aarav Sharma" /><span><i /> Available this week</span></div>
+            <div className="profile-info"><p>YOUR ASTROLOGER</p><h2>Acharya Aarav Sharma</h2><span>Vedic astrology · Kundli · Career & relationships</span><div><b>Hindi</b><b>English</b><b>Punjabi</b></div></div>
           </div>
-          <div className="floating-note note-one"><span>4.9 ★</span><small>Highly rated guides</small></div>
-          <div className="floating-note note-two"><i /> <span>27 guides online</span></div>
+          <div className="floating-card secure-card"><span>⌾</span><div><strong>Private & secure</strong><small>Recorded with consent</small></div></div>
+          <div className="floating-card rating-card"><strong>4.96</strong><span>★★★★★</span><small>from verified clients</small></div>
         </div>
       </section>
 
-      <section className="numbers" aria-label="Jyotir platform statistics">
-        <div><strong>2,400+</strong><span>verified guides</span></div>
-        <div><strong>3.8M</strong><span>questions answered</span></div>
-        <div><strong>12 sec</strong><span>average first reply</span></div>
-        <div><strong>11</strong><span>Indian languages</span></div>
+      <section className="trust-strip">
+        <div><span>01</span><p><strong>Choose a time</strong>Live availability, no back-and-forth.</p></div>
+        <div><span>02</span><p><strong>Pay securely</strong>Your slot is held after payment.</p></div>
+        <div><span>03</span><p><strong>Join by link</strong>Email and WhatsApp reminders included.</p></div>
+        <div><span>04</span><p><strong>Talk privately</strong>A timed, recorded video consultation.</p></div>
       </section>
 
-      <section className="section services-section" id="services">
-        <div className="section-heading split-heading">
-          <div><p className="eyebrow"><span /> EXPLORE FOR FREE</p><h2>A little cosmic context,<br />before the conversation.</h2></div>
-          <p>Simple, thoughtful tools for understanding your day, your chart, and the people you care about.</p>
-        </div>
-        <div className="service-grid">
-          {services.map((service, index) => (
-            <article className="service-card" key={service.title}>
-              <div className={`service-icon icon-${index}`}>{service.icon}</div>
-              <h3>{service.title}</h3><p>{service.copy}</p>
-              <button onClick={() => notify(`${service.title} is ready to explore.`)}>{service.action} <span>↗</span></button>
+      <section className="about-section" id="about">
+        <div className="about-portrait"><img src="https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&w=900&q=85" alt="Acharya Aarav in consultation" /><div className="experience-seal"><strong>14</strong><span>YEARS OF<br />PRACTICE</span></div></div>
+        <div className="about-copy"><p className="eyebrow"><span /> A GROUNDED APPROACH</p><h2>Advice you can use,<br />not fear you carry.</h2><p>Acharya Aarav combines traditional Vedic chart reading with a calm, practical consultation style. There are no dramatic predictions and no pressure to buy remedies—just context, timing, and a clearer way forward.</p><blockquote>“A chart should give you agency. It should never make you feel smaller than your circumstances.”</blockquote><div className="specialties"><span>Birth chart</span><span>Career timing</span><span>Marriage</span><span>Family</span><span>Business</span><span>Life transitions</span></div></div>
+      </section>
+
+      <section className="packages-section" id="packages">
+        <div className="section-heading centered"><p className="eyebrow light"><span /> CHOOSE YOUR SESSION</p><h2>Time for what matters.</h2><p>Every session is a live one-to-one video call with Acharya Aarav. Pick the depth that fits your question.</p></div>
+        <div className="package-grid">
+          {packages.map((item) => (
+            <article className={item.featured ? "package-card featured" : "package-card"} key={item.id}>
+              {item.featured && <span className="popular">MOST CHOSEN</span>}
+              <p>{item.name.toUpperCase()}</p><h3>{item.minutes}<span>minutes</span></h3><div className="package-price">{formatMoney(item.price)}</div><p className="package-description">{item.description}</p>
+              <ul><li><i>✓</i> Live private video call</li><li><i>✓</i> Consultation recording</li><li><i>✓</i> Email & WhatsApp reminders</li></ul>
+              <button onClick={() => choosePackage(item.id)}>Choose {item.minutes} minutes <span>→</span></button>
             </article>
           ))}
         </div>
+        <p className="package-note">All prices include taxes · Secure demo checkout · Reschedule up to 6 hours before your call</p>
       </section>
 
-      <section className="section advisors-section" id="guides">
-        <div className="section-heading advisors-heading">
-          <div><p className="eyebrow light"><span /> AVAILABLE NOW</p><h2>Meet your guide.</h2></div>
-          <p>Every guide is identity-verified, skill-tested, and reviewed after every conversation.</p>
+      <section className="journey-section" id="journey">
+        <div className="journey-title"><p className="eyebrow"><span /> YOUR CONSULTATION JOURNEY</p><h2>From booking<br />to guidance.</h2><p>Everything is designed to feel simple, calm, and clear for both you and your astrologer.</p></div>
+        <div className="journey-steps">
+          <article><span>01</span><div>⌁</div><h3>Book & pay</h3><p>Choose a package and time, then share only the details needed for your reading.</p></article>
+          <article><span>02</span><div>✉</div><h3>Receive your link</h3><p>You and Acharya Aarav receive the confirmed appointment by email and WhatsApp.</p></article>
+          <article><span>03</span><div>▣</div><h3>Join the video call</h3><p>Open the private link from any device. Recording begins only after consent.</p></article>
+          <article><span>04</span><div>✦</div><h3>Leave with clarity</h3><p>Your astrologer shares practical advice, closes the call, and finalizes the recording.</p></article>
         </div>
-        <div className="filters">
-          <div className="filter-pills" role="group" aria-label="Filter guides by specialty">
-            {["All guides", "Vedic", "Tarot", "Career", "Vastu"].map((item) => <button key={item} className={category === item ? "active" : ""} onClick={() => setCategory(item)}>{item}</button>)}
-          </div>
-          <label className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name or language" aria-label="Search guides" /></label>
-        </div>
-        <div className="advisor-grid">
-          {visibleAdvisors.map((advisor) => (
-            <article className="advisor-card" key={advisor.id}>
-              <div className="advisor-photo">
-                <img src={advisor.image} alt={`${advisor.name}, ${advisor.specialty} guide`} />
-                {advisor.badge && <span className="advisor-badge">✦ {advisor.badge}</span>}
-                <button className={favorites.includes(advisor.id) ? "heart saved" : "heart"} onClick={() => toggleFavorite(advisor.id)} aria-label={`${favorites.includes(advisor.id) ? "Remove" : "Add"} ${advisor.name} ${favorites.includes(advisor.id) ? "from" : "to"} favorites`}>♥</button>
+      </section>
+
+      <section className="review-section" id="reviews">
+        <p className="eyebrow"><span /> CLIENT NOTE</p><blockquote>“The 30-minute call gave me more clarity than weeks of overthinking. Aarav was direct, kind, and surprisingly practical.”</blockquote><div className="review-person"><div>RM</div><p><strong>Rhea M.</strong><span>Mumbai · Deep dive session</span></p><b>★★★★★</b></div>
+      </section>
+
+      <section className="final-cta"><p className="eyebrow light"><span /> YOUR QUESTION DESERVES TIME</p><h2>Ready for a private<br />conversation?</h2><p>Book a focused video call with Acharya Aarav.</p><button className="primary-button" onClick={() => setBookingOpen(true)}>See available times <span>↗</span></button></section>
+
+      <footer><a className="brand" href="#top"><span className="brand-mark">✦</span><span>JYOTIR</span></a><p>Private video astrology with Acharya Aarav Sharma.</p><div><a href="#about">About</a><a href="#packages">Sessions</a><a href="#journey">Process</a><button onClick={() => setStudioOpen(true)}>Astrologer console</button></div><small>© 2026 Jyotir · Astrology is offered for guidance and reflection.</small></footer>
+
+      {bookingOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={() => setBookingOpen(false)}>
+          <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title" onMouseDown={(event) => event.stopPropagation()}>
+            <button className="modal-close" aria-label="Close booking" onClick={() => setBookingOpen(false)}>×</button>
+            <div className="booking-progress"><span className={step >= 1 ? "active" : ""}>1</span><i /><span className={step >= 2 ? "active" : ""}>2</span><i /><span className={step >= 3 ? "active" : ""}>3</span><i /><span className={step >= 4 ? "active" : ""}>✓</span></div>
+
+            {step === 1 && (
+              <form onSubmit={submitDetails} className="booking-step">
+                <p className="eyebrow"><span /> STEP 1 OF 3</p><h2 id="booking-title">Tell us a little about you.</h2><p className="step-lede">These details help Acharya Aarav prepare your chart before the call.</p>
+                <div className="selected-package"><div><small>YOUR SESSION</small><strong>{selectedPackage.name} · {selectedPackage.minutes} min</strong></div><b>{formatMoney(selectedPackage.price)}</b><button type="button" onClick={() => { setBookingOpen(false); document.getElementById("packages")?.scrollIntoView({ behavior: "smooth" }); }}>Change</button></div>
+                <div className="form-grid"><label><span>Full name</span><input required value={form.name} onChange={(e) => updateField("name", e.target.value)} placeholder="Your name" /></label><label><span>Email</span><input required type="email" value={form.email} onChange={(e) => updateField("email", e.target.value)} placeholder="you@example.com" /></label><label><span>WhatsApp number</span><input required type="tel" value={form.phone} onChange={(e) => updateField("phone", e.target.value)} placeholder="+91 98765 43210" /></label><label><span>Birth place</span><input required value={form.birthPlace} onChange={(e) => updateField("birthPlace", e.target.value)} placeholder="City, country" /></label><label><span>Date of birth · optional</span><input type="date" value={form.birthDate} onChange={(e) => updateField("birthDate", e.target.value)} /></label><label><span>Time of birth · optional</span><input type="time" value={form.birthTime} onChange={(e) => updateField("birthTime", e.target.value)} /></label></div>
+                <label className="wide-field"><span>What would you like guidance on?</span><textarea required rows={3} value={form.question} onChange={(e) => updateField("question", e.target.value)} placeholder="Share the situation or question you want to discuss..." /></label>
+                <button className="continue-button" type="submit">Choose date & time <span>→</span></button>
+              </form>
+            )}
+
+            {step === 2 && (
+              <form onSubmit={submitSchedule} className="booking-step">
+                <p className="eyebrow"><span /> STEP 2 OF 3</p><h2 id="booking-title">Choose your time.</h2><p className="step-lede">Times are shown in India Standard Time. Your slot is held for 10 minutes.</p>
+                <label className="date-field"><span>Consultation date</span><input required min={minDate} type="date" value={form.date} onChange={(e) => updateField("date", e.target.value)} /></label>
+                <div className="time-label">AVAILABLE TIMES</div><div className="time-grid">{timeSlots.map((time) => <button type="button" className={form.time === time ? "selected" : ""} key={time} onClick={() => { updateField("time", time); if (!form.date) updateField("date", minDate); }}>{time}</button>)}</div>
+                <div className="modal-actions"><button type="button" className="back-button" onClick={() => setStep(1)}>← Back</button><button className="continue-button" disabled={!form.time || !form.date} type="submit">Review & pay <span>→</span></button></div>
+              </form>
+            )}
+
+            {step === 3 && (
+              <div className="booking-step">
+                <p className="eyebrow"><span /> STEP 3 OF 3</p><h2 id="booking-title">Review your booking.</h2><p className="step-lede">This demo confirms the full flow without collecting card information or charging money.</p>
+                <div className="checkout-summary"><div><span>Consultation</span><strong>{selectedPackage.name} · {selectedPackage.minutes} minutes</strong></div><div><span>Date & time</span><strong>{form.date} at {form.time} IST</strong></div><div><span>With</span><strong>Acharya Aarav Sharma</strong></div><div className="total"><span>Total</span><strong>{formatMoney(selectedPackage.price)}</strong></div></div>
+                <div className="demo-payment"><span>⌾</span><div><strong>Secure demo checkout</strong><p>No card details are requested and no money will be charged.</p></div></div>
+                <div className="modal-actions"><button className="back-button" onClick={() => setStep(2)}>← Back</button><button className="pay-button" disabled={paying} onClick={completeDemoPayment}>{paying ? "Confirming…" : `Pay ${formatMoney(selectedPackage.price)} securely`} <span>→</span></button></div>
               </div>
-              <div className="advisor-body">
-                <div className="advisor-name-row"><div><h3>{advisor.name}</h3><p>{advisor.specialty}</p></div><span className="advisor-rating">★ {advisor.rating}</span></div>
-                <div className="advisor-meta"><span>{advisor.experience} years</span><span>{advisor.languages}</span><span>{advisor.orders} sessions</span></div>
-                <div className="advisor-bottom">
-                  <div><small>FROM</small><strong>₹{advisor.price}<span>/min</span></strong></div>
-                  <button className={advisor.status === "Busy" ? "busy" : ""} onClick={() => advisor.status === "Busy" ? notify(`${advisor.name} will be free in about 8 minutes.`) : setSelectedAdvisor(advisor)}>{advisor.status === "Busy" ? "Notify me" : "Chat now"}</button>
-                </div>
+            )}
+
+            {step === 4 && confirmed && (
+              <div className="booking-step confirmation-step">
+                <div className="success-mark">✓</div><p className="eyebrow"><span /> BOOKING CONFIRMED</p><h2 id="booking-title">Your time is reserved.</h2><p className="step-lede">Booking <strong>{bookingId}</strong> · {form.date} at {form.time} IST</p>
+                <div className="notification-grid"><div><span>✉</span><p><strong>Client email</strong><small>{form.email || "Email queued"}</small></p><b>Demo sent</b></div><div><span>◉</span><p><strong>Client WhatsApp</strong><small>{form.phone || "Message queued"}</small></p><b>Demo sent</b></div><div><span>✉</span><p><strong>Astrologer email</strong><small>Appointment & client details</small></p><b>Demo sent</b></div><div><span>◉</span><p><strong>Astrologer WhatsApp</strong><small>Instant booking alert</small></p><b>Demo sent</b></div></div>
+                <div className="join-card"><div><small>PRIVATE VIDEO ROOM</small><strong>jyotir.video/{bookingId.toLowerCase()}</strong><span>Available 10 minutes before the call</span></div><button onClick={() => { setBookingOpen(false); setRoomOpen(true); }}>Open demo room ↗</button></div>
+                <button className="view-console" onClick={() => { setBookingOpen(false); setStudioOpen(true); }}>See the astrologer notification view</button>
               </div>
-            </article>
-          ))}
-          {visibleAdvisors.length === 0 && <div className="empty-state"><span>☾</span><h3>No guides found</h3><p>Try a different name, language, or specialty.</p><button onClick={() => { setCategory("All guides"); setQuery(""); }}>Clear filters</button></div>}
-        </div>
-      </section>
-
-      <section className="horoscope-section" id="horoscope">
-        <div className="horoscope-intro">
-          <p className="eyebrow"><span /> YOUR DAY IN THE SKY</p>
-          <h2>Today’s<br /><em>horoscope.</em></h2>
-          <p>Choose your sun sign for a gentle read on the energy around you today.</p>
-          <div className="day-stamp"><span>{new Date().toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()}</span><strong>{new Date().getDate()}</strong><small>{new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}</small></div>
-        </div>
-        <div className="zodiac-panel">
-          <div className="sign-picker" role="listbox" aria-label="Choose zodiac sign">
-            {signs.map((sign, index) => <button key={sign[0]} className={selectedSign === index ? "selected" : ""} onClick={() => setSelectedSign(index)} aria-label={sign[0]} aria-selected={selectedSign === index}><span>{sign[1]}</span><small>{sign[0].slice(0, 3).toUpperCase()}</small></button>)}
-          </div>
-          <article className="reading-card">
-            <div className="reading-symbol">{signs[selectedSign][1]}</div>
-            <div className="reading-copy"><p>{signs[selectedSign][2]}</p><h3>{signs[selectedSign][0]}</h3><blockquote>“{signs[selectedSign][3]}”</blockquote><button onClick={() => notify(`Your full ${signs[selectedSign][0]} reading is being prepared.`)}>Read your full forecast <span>→</span></button></div>
-            <div className="luck-list"><div><small>LUCKY NUMBER</small><strong>{signs[selectedSign][4]}</strong></div><div><small>LUCKY COLOUR</small><strong>{signs[selectedSign][5]}</strong></div><div><small>ENERGY</small><strong>★★★★<i>★</i></strong></div></div>
-          </article>
-        </div>
-      </section>
-
-      <section className="how-section" id="how-it-works">
-        <div className="section-heading centered"><p className="eyebrow"><span /> SIMPLE & PRIVATE</p><h2>From question to clarity.</h2><p>No appointments. No awkward forms. Just a thoughtful conversation when you need it.</p></div>
-        <div className="steps-grid">
-          <article><span>01</span><div className="step-icon">⌕</div><h3>Choose your guide</h3><p>Filter by expertise, language, availability, and price.</p></article>
-          <article><span>02</span><div className="step-icon">◌</div><h3>Start privately</h3><p>Chat or call instantly. Your first five minutes are free.</p></article>
-          <article><span>03</span><div className="step-icon">✦</div><h3>Leave with clarity</h3><p>Get an honest perspective and practical next steps.</p></article>
-        </div>
-      </section>
-
-      <section className="story-section">
-        <div className="quote-mark">“</div>
-        <blockquote>Meera didn’t tell me what I wanted to hear. She helped me notice what I already knew—and make a calmer decision.</blockquote>
-        <div className="story-person"><img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=180&q=85" alt="Rhea, Jyotir member" /><div><strong>Rhea M.</strong><span>Mumbai · Jyotir member</span></div><span className="stars">★★★★★</span></div>
-      </section>
-
-      <section className="final-cta">
-        <div className="cta-stars">✦　·　✧</div>
-        <p className="eyebrow light"><span /> SOME ANSWERS NEED A CONVERSATION</p>
-        <h2>Your question is<br />worth <em>asking.</em></h2>
-        <p>Find a guide who speaks your language—literally and intuitively.</p>
-        <button className="primary-button" onClick={scrollToGuides}>Meet your guide <span>↗</span></button>
-      </section>
-
-      <footer>
-        <div className="footer-brand"><a className="brand" href="#top"><span className="brand-mark">✦</span><span>JYOTIR</span></a><p>Human guidance, thoughtfully delivered.</p></div>
-        <div className="footer-links"><div><strong>Explore</strong><a href="#guides">Consult a guide</a><a href="#horoscope">Daily horoscope</a><a href="#services">Free tools</a></div><div><strong>Company</strong><a href="#how-it-works">How it works</a><a href="#top">About Jyotir</a><a href="#top">Guide standards</a></div><div><strong>Support</strong><a href="mailto:hello@jyotir.example">Help centre</a><a href="#top">Safety</a><a href="#top">Contact</a></div></div>
-        <div className="footer-bottom"><span>© {new Date().getFullYear()} Jyotir. For guidance and reflection only.</span><div><a href="#top">Privacy</a><a href="#top">Terms</a></div></div>
-      </footer>
-
-      {selectedAdvisor && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={() => setSelectedAdvisor(null)}>
-          <section className="chat-modal" role="dialog" aria-modal="true" aria-labelledby="chat-title" onMouseDown={(event) => event.stopPropagation()}>
-            <button className="modal-close" onClick={() => setSelectedAdvisor(null)} aria-label="Close dialog">×</button>
-            <p className="eyebrow"><span /> PRIVATE CONSULTATION</p>
-            <div className="modal-advisor"><div className="photo-wrap"><img src={selectedAdvisor.image} alt="" /><i /></div><div><h2 id="chat-title">Chat with {selectedAdvisor.name}</h2><p>{selectedAdvisor.specialty} · {selectedAdvisor.languages}</p></div></div>
-            <div className="modal-promise"><span>✦</span><div><strong>Your first 5 minutes are free</strong><p>After that, ₹{selectedAdvisor.price}/min. End the chat anytime.</p></div></div>
-            <label className="question-label">What would you like guidance on?</label>
-            <div className="topic-options"><button>Love</button><button>Career</button><button>Family</button><button>Something else</button></div>
-            <textarea placeholder="Share a little context (optional)" aria-label="Share context" rows={3} />
-            <button className="start-chat" onClick={() => { setSelectedAdvisor(null); notify(`${selectedAdvisor.name} has received your request. You’re next in line.`); }}>Start free chat <span>→</span></button>
-            <small className="privacy-note">⌾ Private, encrypted, and never shared with other guides.</small>
+            )}
           </section>
         </div>
       )}
 
+      {studioOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={() => setStudioOpen(false)}>
+          <aside className="studio-panel" role="dialog" aria-modal="true" aria-labelledby="studio-title" onMouseDown={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setStudioOpen(false)} aria-label="Close console">×</button><p className="eyebrow"><span /> ASTROLOGER CONSOLE · DEMO</p><h2 id="studio-title">Today’s consultation.</h2>
+            {confirmed ? <><div className="studio-alert"><span>✓</span><div><strong>New demo booking</strong><p>Email and WhatsApp notifications are ready for production delivery.</p></div></div><div className="client-card"><div className="client-initial">{form.name ? form.name.charAt(0).toUpperCase() : "C"}</div><div><small>{bookingId}</small><h3>{form.name || "Client"}</h3><p>{selectedPackage.name} · {selectedPackage.minutes} min</p></div><b>{form.time}<small>{form.date}</small></b></div><div className="client-details"><div><span>BIRTH DETAILS</span><strong>{[form.birthDate, form.birthTime].filter(Boolean).join(" · ") || "Not provided"}</strong><small>{form.birthPlace}</small></div><div><span>CLIENT QUESTION</span><p>{form.question}</p></div></div><button className="open-room-button" onClick={() => { setStudioOpen(false); setRoomOpen(true); }}>Open video room <span>→</span></button></> : <div className="empty-studio"><span>☾</span><h3>No booking yet</h3><p>Complete the client booking flow to see the paid appointment and notifications here.</p><button onClick={() => { setStudioOpen(false); setBookingOpen(true); }}>Create demo booking</button></div>}
+          </aside>
+        </div>
+      )}
+
+      {roomOpen && (
+        <div className="room-shell" role="dialog" aria-modal="true" aria-label="Private video consultation room">
+          <header><div className="room-brand"><span>✦</span> JYOTIR VIDEO</div><div className="room-status"><i /> Private room · {bookingId || "Demo"}</div><button onClick={() => { if (recording) endCall(); setRoomOpen(false); }}>Leave room ×</button></header>
+          <div className="room-main">
+            <div className="video-stage">
+              <video ref={videoRef} autoPlay muted playsInline />
+              {!cameraReady && !callEnded && <div className="camera-placeholder"><span>▣</span><h2>Ready for your consultation?</h2><p>Enable your camera and microphone when you are comfortable.</p><button onClick={enableCamera}>Enable camera & microphone</button></div>}
+              {callEnded && <div className="camera-placeholder ended"><span>✓</span><h2>Consultation complete</h2><p>The recording has been finalized locally for this demo.</p>{downloadUrl && <a href={downloadUrl} download={`${bookingId || "jyotir"}-recording.webm`}>Download recording</a>}<button onClick={() => { setCallEnded(false); setConsent(false); }}>Return to room</button></div>}
+              {cameraReady && <><div className="astrologer-tile"><img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=320&q=85" alt="Acharya Aarav" /><span>Acharya Aarav</span></div><div className="participant-label">{form.name || "You"}</div></>}
+              {recording && <div className="recording-pill"><i /> REC {minutes}:{seconds}</div>}
+            </div>
+            <aside className="room-sidebar"><p className="eyebrow"><span /> SESSION DETAILS</p><h2>{selectedPackage.name}</h2><div className="room-detail"><span>DURATION</span><strong>{selectedPackage.minutes} minutes</strong></div><div className="room-detail"><span>CLIENT QUESTION</span><p>{form.question || "Your consultation question will appear here."}</p></div><div className="consent-box"><label><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>I consent to this consultation being recorded.</span></label><small>Recording must be agreed to by both participants. The production version stores it securely in the cloud.</small></div>{!recording && !callEnded && <button className="record-button" disabled={!cameraReady || !consent} onClick={startRecording}><span>●</span> Start call & recording</button>}{recording && <button className="end-call-button" onClick={endCall}>End call & save recording</button>}{callEnded && <button className="record-button" onClick={() => setRoomOpen(false)}>Close consultation</button>}<div className="room-safety">⌾ Encrypted room · Recording consent logged</div></aside>
+          </div>
+        </div>
+      )}
+
       {toast && <div className="toast" role="status"><span>✦</span>{toast}</div>}
+      {confirmed && !bookingOpen && !roomOpen && <div className="demo-dock"><span>✓ Booking {bookingId}</span><button onClick={() => setRoomOpen(true)}>Open video room</button><button onClick={resetDemo}>Reset demo</button></div>}
     </main>
   );
 }
