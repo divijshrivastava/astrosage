@@ -36,8 +36,24 @@ img { display: block; max-width: 100%; }
 .site-header nav a::after { content: ""; position: absolute; left: 50%; bottom: 21px; width: 0; height: 1px; background: var(--saffron); transition: .2s; }
 .site-header nav a:hover::after { left: 0; width: 100%; }
 .header-actions { display: flex; align-items: center; gap: 10px; }
+.language-toggle { display: inline-flex; padding: 2px; border: 1px solid rgba(27,22,45,.18); border-radius: 30px; background: rgba(255,255,255,.72); }
+.language-toggle button { min-width: 34px; height: 25px; padding: 0 8px; border: 0; border-radius: 20px; color: #746d79; background: transparent; font-size: 8px; font-weight: 800; }
+.language-toggle button.active { color: white; background: var(--saffron); box-shadow: 0 3px 10px rgba(191,93,32,.2); }
 .studio-link { border: 0; background: transparent; color: #6f6874; font-size: 9px; text-decoration: underline; text-underline-offset: 4px; }
 .header-book { height: 40px; padding: 0 17px; border: 1px solid var(--night); color: white; background: var(--night); font-size: 10px; font-weight: 800; }
+
+main[lang="hi"] { font-family: "Nirmala UI", "Kohinoor Devanagari", Arial, sans-serif; }
+main[lang="hi"] h1, main[lang="hi"] h2, main[lang="hi"] h3,
+main[lang="hi"] .hero-text, main[lang="hi"] blockquote,
+main[lang="hi"] .package-price, main[lang="hi"] .package-description,
+main[lang="hi"] .step-lede, main[lang="hi"] .checkout-summary strong,
+main[lang="hi"] .selected-package strong, main[lang="hi"] .room-detail strong {
+  font-family: "Nirmala UI", "Kohinoor Devanagari", Arial, sans-serif;
+}
+main[lang="hi"] .eyebrow, main[lang="hi"] .profile-info > p,
+main[lang="hi"] .time-label, main[lang="hi"] .client-details span {
+  letter-spacing: .04em;
+}
 
 .eyebrow { margin: 0 0 20px; display: flex; align-items: center; gap: 10px; color: var(--saffron-dark); font-size: 9px; font-weight: 800; letter-spacing: .18em; }
 .eyebrow > span { width: 25px; height: 1px; background: currentColor; }
@@ -166,7 +182,7 @@ footer > p { color: #7e7787; font-family: Georgia, serif; font-size: 10px; }foot
 }
 
 @media (max-width: 760px) {
-  .notice-bar { padding: 0 12px; font-size: 8px; }.site-header { min-height: 64px; padding: 0 18px; }.site-header nav, .studio-link { display: none; }.brand { font-size: 17px; }.brand-mark { width: 27px; height: 27px; }.header-book { height: 36px; padding: 0 12px; font-size: 8px; }
+  .notice-bar { min-height: 34px; height: auto; padding: 7px 12px; font-size: 8px; text-align: center; }.site-header { min-height: 64px; padding: 0 14px; }.site-header nav, .studio-link { display: none; }.brand { font-size: 15px; }.brand-mark { width: 27px; height: 27px; }.header-actions { gap: 6px; }.language-toggle button { min-width: 29px; padding: 0 6px; }.header-book { height: 36px; max-width: 112px; padding: 0 10px; font-size: 8px; }
   .hero { min-height: auto; padding: 60px 21px 35px; grid-template-columns: 1fr; }.hero h1 { font-size: clamp(54px, 17vw, 74px); }.hero-text { font-size: 15px; }.hero-actions { align-items: stretch; flex-direction: column; gap: 13px; }.hero-actions .primary-button { width: 100%; }.hero-actions > a { text-align: center; }.hero-assurance { overflow-x: auto; }.hero-assurance div { min-width: 125px; }.hero-profile { min-height: 500px; margin: 8px -20px -25px; transform: scale(.87); }.profile-card { width: 365px; max-width: 86%; }.ring-one { width: 470px; height: 470px; }.ring-two { width: 365px; height: 365px; }.secure-card { left: 4px; bottom: 92px; }.rating-card { right: 4px; top: 72px; }
   .trust-strip { padding: 12px 17px; grid-template-columns: repeat(2,1fr); }.trust-strip > div { min-height: 86px; padding: 15px 10px; }.trust-strip > div:nth-child(2) { border-right: 0; }.trust-strip > div:nth-child(-n+2) { border-bottom: 1px solid rgba(255,255,255,.09); }
   .about-section { padding: 78px 22px; grid-template-columns: 1fr; gap: 65px; }.about-portrait { width: calc(100% - 20px); }.about-portrait img { height: 430px; }.experience-seal { right: -20px; }.about-copy h2, .section-heading h2, .journey-title h2, .final-cta h2 { font-size: 43px; }
